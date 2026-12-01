@@ -101,7 +101,6 @@ mini-compiler/
 │   ├── gpu_matmul.cpp       启动 matmul 并与 CPU 结果对拍
 │   └── build-gpu.ps1        一键：mc → llc → ptxas → 运行
 ├── run.ps1 / run.cmd        一键构建 + 全量测试
-├── INTERVIEW.md             项目讲解稿（个人准备用）
 └── README.md                各阶段的实现笔记（下面开始）
 ```
 

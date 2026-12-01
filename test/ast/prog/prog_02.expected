@@ -1,0 +1,15 @@
+Program
+  FuncDecl int max
+    Param int a
+    Param int b
+    Block
+      If
+        Binary >
+          Var a
+          Var b
+        Block
+          Return
+            Var a
+        Block
+          Return
+            Var b

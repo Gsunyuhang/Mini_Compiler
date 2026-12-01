@@ -1,0 +1,6 @@
+// expect-error: 参数
+int f(int a) { return a; }
+
+int main() {
+  return f(1, 2);
+}

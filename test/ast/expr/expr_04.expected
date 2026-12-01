@@ -1,0 +1,6 @@
+Binary &&
+  Unary !
+    Var a
+  Binary <
+    Var b
+    Var c

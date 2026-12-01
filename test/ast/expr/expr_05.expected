@@ -1,0 +1,5 @@
+Call f
+  Var x
+  Binary +
+    Var y
+    Int 1

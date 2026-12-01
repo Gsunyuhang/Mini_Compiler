@@ -1,0 +1,7 @@
+Program
+  FuncDecl int main
+    Block
+      VarDecl int x
+        Int 42
+      Return
+        Var x

@@ -1,0 +1,30 @@
+Program
+  FuncDecl int fib
+    Param int n
+    Block
+      If
+        Binary <
+          Var n
+          Int 2
+        Block
+          Return
+            Var n
+      Return
+        Binary +
+          Call fib
+            Binary -
+              Var n
+              Int 1
+          Call fib
+            Binary -
+              Var n
+              Int 2
+  FuncDecl int main
+    Block
+      VarDecl int n
+        Int 10
+      Print
+        Call fib
+          Var n
+      Return
+        Int 0

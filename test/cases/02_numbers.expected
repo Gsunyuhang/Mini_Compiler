@@ -1,0 +1,4 @@
+1:1 IntLit 3
+1:3 FloatLit 3.14
+1:8 FloatLit 0.5
+1:11 Eof <eof>

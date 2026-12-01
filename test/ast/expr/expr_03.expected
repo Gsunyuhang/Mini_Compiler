@@ -1,0 +1,5 @@
+Assign
+  Var a
+  Binary +
+    Var b
+    Int 1

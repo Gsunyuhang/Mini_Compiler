@@ -1,0 +1,31 @@
+Program
+  FuncDecl int main
+    Block
+      VarDecl int a[10]
+      VarDecl int i
+        Int 0
+      While
+        Binary <
+          Var i
+          Int 10
+        Block
+          ExprStmt
+            Assign
+              Index
+                Var a
+                Var i
+              Binary *
+                Var i
+                Int 2
+          ExprStmt
+            Assign
+              Var i
+              Binary +
+                Var i
+                Int 1
+      Print
+        Index
+          Var a
+          Int 9
+      Return
+        Int 0

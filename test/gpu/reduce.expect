@@ -1,0 +1,6 @@
+.visible .entry reduce
+%tid.x
+.shared
+bar.sync
+ld.shared.b32
+st.shared.b32

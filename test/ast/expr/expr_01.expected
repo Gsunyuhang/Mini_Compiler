@@ -1,0 +1,5 @@
+Binary +
+  Int 1
+  Binary *
+    Int 2
+    Int 3

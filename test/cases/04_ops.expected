@@ -1,0 +1,11 @@
+1:1 Ident a
+1:2 Eq ==
+1:4 Ident b
+1:6 Ne !=
+1:9 Ident c
+1:11 Le <=
+1:14 Ident d
+1:16 AndAnd &&
+1:19 Not !
+1:20 Ident e
+1:21 Eof <eof>

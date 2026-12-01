@@ -1,0 +1,6 @@
+1:1 KwInt int
+1:5 Ident x
+1:7 Assign =
+1:9 IntLit 42
+1:11 Semi ;
+1:12 Eof <eof>

@@ -1,0 +1,37 @@
+# ---- 构建产物 ----
+build/
+out/
+*.exe
+*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+CMakeFiles/
+CMakeCache.txt
+cmake_install.cmake
+*.vcxproj
+*.vcxproj.filters
+*.sln
+
+# ---- 编译器/后端产生的中间文件 ----
+*.ll
+*.ptx
+*.cubin
+*.sass
+
+# ---- 编辑器 ----
+.vs/
+.vscode/
+.idea/
+*.user
+*.swp
+
+# ---- 个人材料（不打算公开）----
+INTERVIEW.md
+
+# ---- 系统 ----
+Thumbs.db
+desktop.ini
+.DS_Store

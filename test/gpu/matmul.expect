@@ -1,0 +1,9 @@
+.visible .entry matmul
+%tid.x
+%ctaid.x
+.shared
+bar.sync
+ld.shared.b32
+st.shared.b32
+ld.global.b32
+st.global.b32

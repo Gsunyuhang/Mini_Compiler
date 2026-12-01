@@ -1,0 +1,7 @@
+2:1 KwInt int
+2:5 Ident y
+2:6 Semi ;
+3:12 KwInt int
+3:16 Ident z
+3:17 Semi ;
+3:18 Eof <eof>

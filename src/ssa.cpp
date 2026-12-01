@@ -418,7 +418,6 @@ IRFunction toSSA(const IRFunction &f) {
   IRFunction out;
   out.name = f.name;
   out.retType = f.retType;
-  out.isKernel = f.isKernel;
   out.types = f.types; // 类型信息要带过去，LLVM 生成时要用
 
   for (const IRParam &p : f.params) {

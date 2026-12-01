@@ -52,11 +52,8 @@ std::string IRGen::newLabel() { return "L" + std::to_string(labelCount_++); }
 void IRGen::genFunction(FuncDecl &f, IRFunction &out) {
   out.name = f.name;
   out.retType = toType(f.retType);
-  out.isKernel = f.isKernel;
   for (const Param &p : f.params) {
-    Type t = toType(p.type);
-    if (p.isArray)
-      t = (t == Type::Float) ? Type::FloatArray : Type::IntArray;
+    const Type t = toType(p.type);
     out.params.push_back(IRParam{"%" + p.name, t});
     out.types["%" + p.name] = t;
   }
@@ -77,12 +74,6 @@ void IRGen::genStmt(Stmt &s, IRFunction &out) {
   if (auto *p = dynamic_cast<Print *>(&s))    { genPrint(*p, out);   return; }
   if (auto *p = dynamic_cast<Block *>(&s))    { genBlock(*p, out);   return; }
   if (auto *p = dynamic_cast<ExprStmt *>(&s)) { genExprStmt(*p, out); return; }
-  if (dynamic_cast<Sync *>(&s)) {
-    Instr in;
-    in.op = IROp::BarSync;
-    out.code.push_back(in);
-    return;
-  }
   throw std::runtime_error("IR: 未知的语句");
 }
 
@@ -101,7 +92,6 @@ void IRGen::genVarDecl(VarDecl &d, IRFunction &out) {
     in.dst = target;
     in.size = d.arraySize;
     in.elemType = base;
-    in.isShared = d.isShared;
     out.code.push_back(in);
     return;
   }
@@ -149,20 +139,6 @@ std::string IRGen::genExpr(Expr &e, IRFunction &out) {
   if (auto *p = dynamic_cast<Assign *>(&e)) return genAssign(*p, out);
   if (auto *p = dynamic_cast<Index *>(&e))  return genIndex(*p, out);
   if (auto *p = dynamic_cast<Call *>(&e))   return genCall(*p, out);
-  if (auto *p = dynamic_cast<Builtin *>(&e)) {
-    // threadIdx.x -> PTX 里的 %tid.x
-    const std::string sreg = (p->group == "threadIdx")
-                                 ? "tid." + p->comp
-                                 : (p->group == "blockIdx" ? "ctaid." + p->comp
-                                                           : "ntid." + p->comp);
-    Instr in;
-    in.op = IROp::Special;
-    in.dst = newTemp();
-    in.a = sreg;
-    out.types[in.dst] = Type::Int;
-    out.code.push_back(in);
-    return in.dst;
-  }
   throw std::runtime_error("IR: 未知的表达式");
 }
 

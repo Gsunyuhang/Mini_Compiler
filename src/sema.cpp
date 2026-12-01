@@ -72,12 +72,8 @@ void Sema::declareFunc(FuncDecl &f) {
   sym.kind = Symbol::Kind::Func;
   sym.name = f.name;
   sym.retType = toType(f.retType);
-  for (const Param &p : f.params) {
-    Type t = toType(p.type);
-    if (p.isArray)
-      t = (t == Type::Float) ? Type::FloatArray : Type::IntArray;
-    sym.params.push_back(t);
-  }
+  for (const Param &p : f.params)
+    sym.params.push_back(toType(p.type));
 
   if (!scope_->declare(sym))
     error("重复定义的函数 '" + f.name + "'");
@@ -98,8 +94,6 @@ void Sema::checkFunc(FuncDecl &f) {
     sym.kind = Symbol::Kind::Var;
     sym.name = p.name;
     sym.type = toType(p.type);
-    if (p.isArray)
-      sym.type = (sym.type == Type::Float) ? Type::FloatArray : Type::IntArray;
     if (!scope_->declare(sym))
       error("重复定义的参数 '" + p.name + "'");
   }
@@ -125,7 +119,6 @@ void Sema::checkStmt(Stmt &s) {
   if (auto *p = dynamic_cast<Print *>(&s))   { checkPrint(*p);   return; }
   if (auto *p = dynamic_cast<Block *>(&s))   { checkBlock(*p);   return; }
   if (auto *p = dynamic_cast<ExprStmt *>(&s)){ checkExprStmt(*p);return; }
-  if (dynamic_cast<Sync *>(&s))              { return; } // __syncthreads() 无类型可查
   error("未知的语句类型");
 }
 
@@ -169,7 +162,6 @@ Type Sema::checkExpr(Expr &e) {
   else if (auto *p = dynamic_cast<Assign *>(&e))   t = checkAssign(*p);
   else if (auto *p = dynamic_cast<Index *>(&e))    t = checkIndex(*p);
   else if (auto *p = dynamic_cast<Call *>(&e))     t = checkCall(*p);
-  else if (dynamic_cast<Builtin *>(&e))            t = Type::Int;
   else t = Type::Error;
 
   e.type = t;

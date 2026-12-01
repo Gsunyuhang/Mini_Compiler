@@ -49,10 +49,6 @@ void Call::dump(std::ostream &os, int ind) const {
     a->dump(os, ind + 2);
 }
 
-void Builtin::dump(std::ostream &os, int ind) const {
-  dumpLine(os, ind, "Builtin " + group + "." + comp);
-}
-
 // ---------------- 语句 ----------------
 
 void Block::dump(std::ostream &os, int ind) const {
@@ -65,8 +61,6 @@ void VarDecl::dump(std::ostream &os, int ind) const {
   std::string label = "VarDecl " + type + " " + name;
   if (arraySize >= 0)
     label += "[" + std::to_string(arraySize) + "]";
-  if (isShared)
-    label += " __shared__";
   dumpLine(os, ind, label);
   if (init)
     init->dump(os, ind + 2);
@@ -102,20 +96,12 @@ void ExprStmt::dump(std::ostream &os, int ind) const {
   expr->dump(os, ind + 2);
 }
 
-void Sync::dump(std::ostream &os, int ind) const {
-  dumpLine(os, ind, "Sync");
-}
-
 // ---------------- 顶层 ----------------
 
 void FuncDecl::dump(std::ostream &os, int ind) const {
-  std::string label = "FuncDecl " + retType + " " + name;
-  if (isKernel)
-    label += " __global__";
-  dumpLine(os, ind, label);
+  dumpLine(os, ind, "FuncDecl " + retType + " " + name);
   for (const Param &p : params)
-    dumpLine(os, ind + 2,
-             "Param " + p.type + " " + p.name + (p.isArray ? "[]" : ""));
+    dumpLine(os, ind + 2, "Param " + p.type + " " + p.name);
   body->dump(os, ind + 2);
 }
 

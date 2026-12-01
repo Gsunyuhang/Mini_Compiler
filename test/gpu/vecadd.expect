@@ -1,5 +1,0 @@
-.visible .entry vecadd
-%tid.x
-ld.global.b32
-st.global.b32
-.pred

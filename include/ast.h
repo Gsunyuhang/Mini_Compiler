@@ -75,13 +75,6 @@ struct Call : Expr {
   void dump(std::ostream &os, int ind) const override;
 };
 
-// CUDA 内建变量：threadIdx.x / blockIdx.x / blockDim.x
-struct Builtin : Expr {
-  std::string group; // "threadIdx" / "blockIdx" / "blockDim"
-  std::string comp;  // "x"
-  void dump(std::ostream &os, int ind) const override;
-};
-
 // ===========================================================================
 // 语句节点
 // ===========================================================================
@@ -101,7 +94,6 @@ struct VarDecl : Stmt {
   std::string name;
   long long arraySize = -1; // -1 表示不是数组
   ExprPtr init;             // 可以为空
-  bool isShared = false;    // __shared__ 数组
   void dump(std::ostream &os, int ind) const override;
 };
 
@@ -133,18 +125,12 @@ struct ExprStmt : Stmt {
   void dump(std::ostream &os, int ind) const override;
 };
 
-// __syncthreads();
-struct Sync : Stmt {
-  void dump(std::ostream &os, int ind) const override;
-};
-
 // ===========================================================================
 // 顶层
 // ===========================================================================
 struct Param {
   std::string type;
   std::string name;
-  bool isArray = false; // 形如 int a[]：收到的是一个全局内存指针
 };
 
 struct FuncDecl {
@@ -152,7 +138,6 @@ struct FuncDecl {
   std::string name;
   std::vector<Param> params;
   std::unique_ptr<Block> body;
-  bool isKernel = false; // __global__
   void dump(std::ostream &os, int ind) const;
 };
 

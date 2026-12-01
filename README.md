@@ -2,13 +2,12 @@
 
 一个从零手写的编译器：**词法 → 语法 → 语义 → 三地址 IR → 优化 → SSA → LLVM IR**。
 
-目标语言是 C 的一个小子集（`int`/`float`/`void`、`if`/`else`/`while`、一维数组、递归函数），
-另有一个可选的 CUDA 子集后端（`__global__`、`threadIdx`、`__shared__`、`__syncthreads()`）。
+目标语言是 C 的一个小子集：`int`/`float`/`void`、`if`/`else`/`while`、一维数组、递归函数。
 
 **不依赖任何编译器框架**：前端、三地址 IR、SSA 构造、优化 pass 全部手写。
 LLVM 只用在最后一步——把生成的 LLVM IR 编译成机器码。
 
-约 3700 行 C++17，69 个自动化测试。
+约 3500 行 C++17，66 个自动化测试。
 
 ## 它能做什么
 
@@ -46,7 +45,7 @@ B0:
 
 ## 构建与测试
 
-需要 **C++17 编译器 + CMake ≥ 3.20**。LLVM 和 CUDA 只有后端相关测试才需要。
+需要 **C++17 编译器 + CMake ≥ 3.20**。LLVM 只有最后一段测试才需要。
 
 ```powershell
 cmake -S . -B build
@@ -54,10 +53,9 @@ cmake --build build --config Release
 .\run.ps1
 ```
 
-`run.ps1` 会自己探测 LLVM 和 CUDA，找不到就跳过对应测试段：
+`run.ps1` 会自己探测 LLVM，找不到就跳过对应测试段：
 
-- **LLVM**：设环境变量 `LLVM_ROOT`（默认 `D:\LLVM-23.1.6\llvm`）
-- **CUDA**：设 `CUDA_ROOT`（默认 `C:\Program Files\NVIDIA GPU Computing Toolkit\CUDA\v11.8`）
+- 设环境变量 `LLVM_ROOT` 指向 LLVM 安装目录（默认 `D:\LLVM-23.1.6\llvm`）
 
 > 测试脚本是 PowerShell，主要面向 Windows。编译器本体是标准 C++17，
 > Linux/macOS 也能用 CMake 构建，只是要手动跑 `mc` 的各个模式。
@@ -74,25 +72,31 @@ cmake --build build --config Release
 | LLVM 后端 | AST → IR → SSA → LLVM IR → clang 编译成 exe → 运行 |
 
 ```
+==> W1 lexer                ✅ 4
+==> W2 parser               ✅ 12
+==> W3 semantic analysis    ✅ 14
 ==> W4 interpreter          ✅ 7
 ==> W5 IR interpreter       ✅ 7
 ==> W6 SSA interpreter      ✅ 7
 ==> W7 LLVM backend         ✅ 7
-==> W9 optimizer            ✅ 7
-==> GPU kernels             ✅ 3
+==> W9 optimizer            ✅ 8
 ...
-All 69 test(s) passed.
+All 66 test(s) passed.
 ```
 
 ## 目录结构
 
 ```
 mini-compiler/
-├── include/ · src/          编译器本体
-├── test/                    #   cases/ ast/ sema/ run/ opt/ gpu/
-├── tools/                   GPU kernel 的主机端启动器 + 构建脚本
-├── docs/IMPLEMENTATION.md   分阶段实现笔记（踩坑记录 + 验收方式）
-├── run.ps1 / run.cmd        一键构建 + 全量测试
+├── include/ · src/         编译器本体（33 个文件，约 3500 行）
+├── test/
+│   ├── cases/              W1 词法
+│   ├── ast/expr · ast/prog W2 语法
+│   ├── sema/ok · sema/err  W3 语义
+│   ├── run/                W4-W7 端到端程序（.mc + .expected）
+│   └── opt/                W9 优化
+├── docs/IMPLEMENTATION.md  分阶段实现笔记（踩坑记录 + 验收方式）
+├── run.ps1 / run.cmd       一键构建 + 全量测试
 └── README.md
 ```
 

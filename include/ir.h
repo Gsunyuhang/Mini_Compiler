@@ -25,8 +25,6 @@ enum class IROp {
   Jmp,    // jmp target
   Print,  // print a
   Phi,    // dst = phi [a0, L0], [a1, L1]   （SSA 专有）
-  Special, // dst = sreg a        （a = "tid.x" / "ctaid.x" / "ntid.x"）
-  BarSync, // bar.sync 0
   Label,  // dst:
 };
 
@@ -48,7 +46,6 @@ struct Instr {
 
   long long size = 0;    // Alloca 的长度
   Type elemType = Type::Int; // Alloca 的元素类型
-  bool isShared = false;     // Alloca 是否分配在共享内存（__shared__）
 
   std::string toString() const;
 };
@@ -63,8 +60,6 @@ struct IRFunction {
   Type retType = Type::Void;
   std::vector<IRParam> params;
   std::vector<Instr> code;
-
-  bool isKernel = false; // __global__ 函数
 
   // 每个"基名"的类型（SSA 重命名后 %x.1 的类型记在 %x 上）。
   // LLVM IR 必须显式写类型，这张表就是给它用的。

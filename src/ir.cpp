@@ -66,12 +66,6 @@ std::string Instr::toString() const {
 
   case IROp::Label:
     return dst + ":";
-
-  case IROp::Special:
-    return dst + " = sreg " + a;
-
-  case IROp::BarSync:
-    return "bar.sync 0";
   }
   return "?";
 }

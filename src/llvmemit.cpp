@@ -45,11 +45,6 @@ bool isTerminator(IROp op) {
   return op == IROp::Br || op == IROp::Jmp || op == IROp::Ret;
 }
 
-// "%a" + 函数名 -> "@__sh_main_a"
-std::string sharedGlobal(const std::string &fn, const std::string &reg) {
-  return "@__sh_" + fn + "_" + reg.substr(1);
-}
-
 // 一个函数的翻译状态
 struct FnEmitter {
   const IRFunction &f;
@@ -57,11 +52,6 @@ struct FnEmitter {
   std::ostringstream body;
   std::map<std::string, std::string> val; // 我们的名字 -> LLVM 操作数
   int convCount = 0;
-  std::set<std::string> shared; // 分配在共享内存里的数组名
-
-  std::string ptrOf(const std::string &name) const {
-    return shared.count(baseName(name)) ? "ptr addrspace(3)" : "ptr";
-  }
 
   Type typeOfName(const std::string &name) const {
     auto it = f.types.find(baseName(name));
@@ -200,35 +190,17 @@ struct FnEmitter {
       const Type at = typeOfName(in.dst);
       const std::string elem =
           (at == Type::FloatArray) ? "double" : "i32";
-      if (in.isShared) {
-        // 共享内存是模块级变量，用 addrspace(3)，这里取出指向首元素的指针
-        body << "  " << in.dst << " = getelementptr [" << in.size << " x "
-             << elem << "], ptr addrspace(3) " << sharedGlobal(f.name, in.dst)
-             << ", i64 0, i64 0\n";
-      } else {
-        body << "  " << in.dst << " = alloca " << elem << ", i32 " << in.size
-             << "\n";
-      }
+      body << "  " << in.dst << " = alloca " << elem << ", i32 " << in.size
+           << "\n";
       val[in.dst] = in.dst;
       break;
     }
-
-    case IROp::Special:
-      // tid.x -> llvm.nvvm.read.ptx.sreg.tid.x
-      body << "  " << in.dst << " = call i32 @llvm.nvvm.read.ptx.sreg."
-           << in.a << "()\n";
-      val[in.dst] = in.dst;
-      break;
-
-    case IROp::BarSync:
-      body << "  call void @llvm.nvvm.barrier0()\n";
-      break;
 
     case IROp::Load: {
       const Type at = typeOfName(in.a);
       const std::string elem = (at == Type::FloatArray) ? "double" : "i32";
       const std::string idx = coerce(in.b, Type::Int);
-      const std::string sp = ptrOf(in.a);
+      const std::string sp = "ptr";
       const std::string gep = "%gep" + std::to_string(convCount++);
       body << "  " << gep << " = getelementptr " << elem << ", " << sp << " "
            << in.a << ", i32 " << idx << "\n";
@@ -242,7 +214,7 @@ struct FnEmitter {
       const Type at = typeOfName(in.dst);
       const std::string elem = (at == Type::FloatArray) ? "double" : "i32";
       const std::string idx = coerce(in.a, Type::Int);
-      const std::string sp = ptrOf(in.dst);
+      const std::string sp = "ptr";
       const std::string v =
           coerce(in.b, (at == Type::FloatArray) ? Type::Float : Type::Int);
       const std::string gep = "%gep" + std::to_string(convCount++);
@@ -396,30 +368,10 @@ std::string emitLLVM(const IRProgram &prog) {
   os << "@.fmt.s = private unnamed_addr constant [4 x i8] c\"%s\\0A\\00\", align 1\n";
   os << "@.str.true = private unnamed_addr constant [5 x i8] c\"true\\00\", align 1\n";
   os << "@.str.false = private unnamed_addr constant [6 x i8] c\"false\\00\", align 1\n";
-  os << "declare i32 @printf(ptr, ...)\n";
-  os << "declare i32 @llvm.nvvm.read.ptx.sreg.tid.x()\n";
-  os << "declare i32 @llvm.nvvm.read.ptx.sreg.ctaid.x()\n";
-  os << "declare i32 @llvm.nvvm.read.ptx.sreg.ntid.x()\n";
-  os << "declare void @llvm.nvvm.barrier0()\n";
-
-  // __shared__ 数组是模块级变量，住在 addrspace(3)
-  for (const auto &fn : prog.funcs)
-    for (const Instr &in : fn.code)
-      if (in.op == IROp::Alloca && in.isShared) {
-        const std::string elem =
-            (in.elemType == Type::Float) ? "double" : "i32";
-        os << sharedGlobal(fn.name, in.dst)
-           << " = internal addrspace(3) global [" << in.size << " x " << elem
-           << "] undef, align 4\n";
-      }
-
-  os << "\n";
+  os << "declare i32 @printf(ptr, ...)\n\n";
 
   for (const auto &fn : prog.funcs) {
     FnEmitter e{fn, signatures, {}, {}, 0};
-    for (const Instr &in : fn.code)
-      if (in.op == IROp::Alloca && in.isShared)
-        e.shared.insert(in.dst);
     e.run();
 
     os << "define " << llvmType(fn.retType) << " @" << fn.name << "(";
@@ -431,25 +383,6 @@ std::string emitLLVM(const IRProgram &prog) {
     os << ") {\n";
     os << e.body.str();
     os << "}\n\n";
-  }
-
-  // __global__ 函数要打上 nvvm 的 kernel 标注，llc 才会生成 .entry
-  std::vector<const IRFunction *> kernels;
-  for (const auto &fn : prog.funcs)
-    if (fn.isKernel)
-      kernels.push_back(&fn);
-
-  if (!kernels.empty()) {
-    os << "!nvvm.annotations = !{";
-    for (std::size_t k = 0; k < kernels.size(); ++k) {
-      if (k)
-        os << ", ";
-      os << "!" << k;
-    }
-    os << "}\n";
-    for (std::size_t k = 0; k < kernels.size(); ++k)
-      os << "!" << k << " = !{ptr @" << kernels[k]->name
-         << ", !\"kernel\", i32 1}\n";
   }
 
   return os.str();

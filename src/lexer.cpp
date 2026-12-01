@@ -86,7 +86,6 @@ std::vector<Token> Lexer::tokenize() {
     case ']': advance(); t.kind = Tok::RBracket; t.text = "]"; break;
     case ';': advance(); t.kind = Tok::Semi;     t.text = ";"; break;
     case ',': advance(); t.kind = Tok::Comma;    t.text = ","; break;
-    case '.': advance(); t.kind = Tok::Dot;      t.text = "."; break;
 
     case '=':
       advance();

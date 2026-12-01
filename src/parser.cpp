@@ -83,23 +83,9 @@ ExprPtr Parser::parsePrimary() {
     return e;
   }
 
-  // 标识符：可能是变量引用、函数调用、或 CUDA 内建变量
+  // 标识符：可能是变量引用，也可能是函数调用（后面跟 '('）
   if (check(Tok::Ident)) {
     const Token &t = advance();
-
-    // threadIdx.x / blockIdx.x / blockDim.x
-    if (match(Tok::Dot)) {
-      if (!check(Tok::Ident))
-        error("'.' 后面需要一个分量名，比如 x");
-      const Token comp = advance();
-      if (t.text != "threadIdx" && t.text != "blockIdx" &&
-          t.text != "blockDim")
-        error("未知的内建变量 '" + t.text + "'（只有 threadIdx/blockIdx/blockDim）");
-      auto b = std::make_unique<Builtin>();
-      b->group = t.text;
-      b->comp = comp.text;
-      return b;
-    }
 
     if (match(Tok::LParen)) {
       auto c = std::make_unique<Call>();
@@ -278,18 +264,8 @@ ExprPtr Parser::parsePostfix() {
 
 StmtPtr Parser::parseStmt() {
   // 看当前 token 决定这是哪种语句。这就是文法里 stmt 那一行的分派。
-  if (check(Tok::KwInt) || check(Tok::KwFloat) || check(Tok::KwVoid) ||
-      check(Tok::KwShared))
+  if (check(Tok::KwInt) || check(Tok::KwFloat) || check(Tok::KwVoid))
     return parseVarDecl();
-
-  // __syncthreads();
-  if (check(Tok::KwSync)) {
-    advance();
-    expect(Tok::LParen, "'('");
-    expect(Tok::RParen, "')'");
-    expect(Tok::Semi, "';'");
-    return std::make_unique<Sync>();
-  }
 
   if (check(Tok::LBrace))
     return parseBlock();
@@ -310,15 +286,13 @@ StmtPtr Parser::parseStmt() {
 }
 
 StmtPtr Parser::parseVarDecl() {
-  // 文法：varDecl := '__shared__'? type IDENT ('[' INT ']')? ('=' expr)? ';'
-  const bool shared = match(Tok::KwShared);
+  // 文法：varDecl := type IDENT ('[' INT ']')? ('=' expr)? ';'
   const std::string type = parseType();
   const Token &name = expect(Tok::Ident, "变量名");
 
   auto d = std::make_unique<VarDecl>();
   d->type = type;
   d->name = name.text;
-  d->isShared = shared;
 
   // 数组：int a[10];
   if (match(Tok::LBracket)) {
@@ -411,9 +385,8 @@ std::string Parser::parseType() {
 }
 
 std::unique_ptr<FuncDecl> Parser::parseFuncDecl() {
-  // 文法：funcDecl := '__global__'? type IDENT '(' paramList? ')' block
+  // 文法：funcDecl := type IDENT '(' paramList? ')' block
   auto f = std::make_unique<FuncDecl>();
-  f->isKernel = match(Tok::KwGlobal);
   f->retType = parseType();
   f->name = expect(Tok::Ident, "函数名").text;
 
@@ -422,15 +395,9 @@ std::unique_ptr<FuncDecl> Parser::parseFuncDecl() {
   // 参数列表：和函数调用的实参列表套路完全一样
   if (!check(Tok::RParen)) {
     do {
-      Param p;
-      p.type = parseType();
-      p.name = expect(Tok::Ident, "参数名").text;
-      // int a[]：收到的是一个全局内存指针
-      if (match(Tok::LBracket)) {
-        expect(Tok::RBracket, "']'");
-        p.isArray = true;
-      }
-      f->params.push_back(std::move(p));
+      const std::string type = parseType();
+      const std::string pname = expect(Tok::Ident, "参数名").text;
+      f->params.push_back(Param{type, pname});
     } while (match(Tok::Comma));
   }
 

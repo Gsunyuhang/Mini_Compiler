@@ -26,11 +26,6 @@ enum class Tok {
   KwBreak,
   KwContinue,
 
-  // ---- CUDA 关键字（项目 A）----
-  KwGlobal,      // __global__
-  KwShared,      // __shared__
-  KwSync,        // __syncthreads
-
   // ---- 运算符 ----
   Plus,     // +
   Minus,    // -
@@ -57,7 +52,6 @@ enum class Tok {
   RBracket, // ]
   Semi,     // ;
   Comma,    // ,
-  Dot,      // .   （threadIdx.x 用）
 
   // ---- 其他 ----
   Eof,      // 输入结束

@@ -44,11 +44,6 @@ const char *tokName(Tok k) {
   case Tok::RBracket:   return "RBracket";
   case Tok::Semi:       return "Semi";
   case Tok::Comma:      return "Comma";
-  case Tok::Dot:        return "Dot";
-
-  case Tok::KwGlobal:   return "KwGlobal";
-  case Tok::KwShared:   return "KwShared";
-  case Tok::KwSync:     return "KwSync";
 
   case Tok::Eof:        return "Eof";
   case Tok::Unknown:    return "Unknown";
@@ -77,9 +72,6 @@ const char *opSymbol(Tok k) {
 }
 
 Tok keywordOrIdent(std::string_view s) {
-  if (s == "__global__")    return Tok::KwGlobal;
-  if (s == "__shared__")    return Tok::KwShared;
-  if (s == "__syncthreads") return Tok::KwSync;
   if (s == "int")      return Tok::KwInt;
   if (s == "float")    return Tok::KwFloat;
   if (s == "void")     return Tok::KwVoid;
